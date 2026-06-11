@@ -1,60 +1,61 @@
-# Docx Black Image Inverter
+# Docx Black Image Inverter · Word 黑底反相工具
 
-将 Word 文档中大面积黑底图片自动反相（Lab 色彩空间检测）。
+> 帮同学打印课件时，大面积黑底的截图/示意图既浪费油墨又影响阅读——这个工具自动检测并反相这类图片，省墨、提升打印质量。
 
-## 原理
+> Flip dark-background images in Word documents — saves ink and improves print readability.
 
-1. 解包 `.docx`（本质是 ZIP 压缩包）
-2. 遍历 `word/media/` 下所有图片
-3. 每张图转换到 **CIE Lab 色彩空间**，统计 L 通道（亮度）分布
-4. 若超过 50% 的像素 L &lt; 50（Lab 标准 0–100，在 Pillow 映射为 128/255），判定为 **黑底图片**
-5. 对黑底图执行 RGB 反相（255 − pixel），保留透明通道
-6. 重新打包为 `.docx`
+## 动机 / Motivation
 
-## 快速使用
+打印老师发的 Word 课件时，经常遇到大面积黑底的截图（代码编辑器截图、终端截图、深色模式示意图等），打印出来黑乎乎一坨，费墨又看不清。这个工具用 **Lab 色彩空间** 精准判断哪些图是黑底的，然后自动反相成白底，打印出来干干净净。
 
-### 方式一：拖拽到 exe（Windows）
+When printing classmates' Word handouts, dark-background images (code editor screenshots, terminal captures, dark-mode diagrams) waste ink and look terrible on paper. This tool detects them via **Lab color space** and inverts them to light backgrounds automatically.
 
-把 `.docx` 文件拖到 `InvertBlackImages.exe` 上，自动在同目录生成 `xxx_反相.docx`。
+## 原理 / How It Works
 
-### 方式二：命令行
+1. 解包 `.docx`（本质是 ZIP 压缩包）/ Unpack `.docx` (it's just a ZIP)
+2. 遍历 `word/media/` 下所有图片 / Scan all images under `word/media/`
+3. 每张图转换到 **CIE Lab 色彩空间**，统计 L 通道分布 / Convert each image to **CIE Lab** and analyze L (Lightness) channel
+4. 若 **>50% 像素 L < 50**（Lab 标准 0–100），判定为黑底 / If **>50% pixels L < 50**, it's black-dominant
+5. 黑底图执行 RGB 反相（255 − pixel），保留透明通道 / Invert black-dominant images in RGB, preserving alpha
+6. 重新打包为 `.docx` / Repackage
+
+## 快速使用 / Quick Start
+
+### 拖拽到 exe（Windows）
+
+下载 [Release](https://github.com/Mamekokwai/docx-black-image-inverter/releases) 里的 `InvertBlackImages.exe`，把 `.docx` 文件直接拖上去，同目录自动生成 `xxx_反相.docx`。
+
+Drag `.docx` files onto `InvertBlackImages.exe` → `xxx_反相.docx` appears in the same folder.
+
+### 命令行 / CLI
 
 ```bash
-# 安装依赖
 pip install -r requirements.txt
 
-# 处理单个文件
-python invert_black_images.py 文档.docx
-
-# 指定输出
-python invert_black_images.py 文档.docx 输出.docx
-
-# 仅检测，不修改
-python invert_black_images.py 文档.docx --dry-run
-
-# 批量处理当前目录所有 .docx
-python invert_black_images.py .
+python invert_black_images.py 文档.docx           # 单个文件
+python invert_black_images.py 文档.docx 输出.docx # 指定输出
+python invert_black_images.py .                   # 批量处理当前目录
+python invert_black_images.py 文档.docx --dry-run # 仅检测不修改
 ```
 
-### 方式三：自行打包
+### 自行打包 / Build exe
 
 ```bash
 pip install pyinstaller
 pyinstaller --onefile --console --clean --name "InvertBlackImages" invert_black_images.py
-cd dist/
 ```
 
-## 参数
+## 参数 / Options
 
-| 参数 | 默认值 | 说明 |
-|------|--------|------|
-| `--l-threshold` | `128` | Lab L 通道阈值（Pillow 映射 0–255，128 ≈ Lab 标准 L=50） |
-| `--coverage` | `0.5` | 黑底像素占比超过此值即触发反相 |
-| `--dry-run` | 关闭 | 仅检测并输出结果，不修改文件 |
-| `--overwrite` | 关闭 | 直接覆盖原文件（慎用） |
-| `--no-pause` | 关闭 | exe/拖拽模式下处理完不暂停 |
+| 参数 | 默认 | 说明 |
+|------|------|------|
+| `--l-threshold` | `128` | Lab L 阈值（Pillow 0–255，128 ≈ 标准 L=50） |
+| `--coverage` | `0.5` | 黑底像素占比，超过即触发反相 |
+| `--dry-run` | 关 | 仅检测，不修改文件 |
+| `--overwrite` | 关 | 直接覆盖原文件（慎用） |
+| `--no-pause` | 关 | exe 模式处理完不暂停 |
 
-## 依赖
+## 依赖 / Dependencies
 
 - Python ≥ 3.10
 - Pillow
